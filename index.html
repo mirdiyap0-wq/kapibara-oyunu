@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Zıplayan Kapibara</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="skorKonteyner">
+        <div>SCORE: <span id="skor">0</span></div>
+        <div>HI-SCORE: <span id="yuksekSkor">0</span></div>
+    </div>
+    
+    <div id="oyunAlani">
+        <div class="bulut" style="left: 100px; top: 20px;"></div>
+        <div class="bulut" style="left: 650px; top: 30px;"></div>
+        <div class="palmiye" style="left: -10px;"></div>
+        <div class="palmiye" style="left: 350px;"></div>
+        <div class="palmiye" style="left: 720px;"></div>
+
+        <div id="kapibara"></div>
+        
+        <div id="sevgiMesaji">SENİ ÇOK SEVİYORUM BENOM</div>
+
+        <div id="mesaj">
+            Tüh ya öldük
+            <br>
+            <button id="yeniden-buton" onclick="oyunuYenidenBaslat()">Yeniden Başla</button>
+        </div>
+    </div>
+
+    <script>
+        const kapibara = document.getElementById("kapibara");
+        const oyunAlani = document.getElementById("oyunAlani");
+        const skorElementi = document.getElementById("skor");
+        const yuksekSkorElementi = document.getElementById("yuksekSkor");
+        const mesaj = document.getElementById("mesaj");
+        const sevgiMesaji = document.getElementById("sevgiMesaji");
+
+        let oyunAktif = true;
+        let skor = 0;
+        let yuksekSkor = localStorage.getItem("kapibaraYuksekSkor") ? parseInt(localStorage.getItem("kapibaraYuksekSkor")) : 0;
+        yuksekSkorElementi.innerText = yuksekSkor;
+
+        let engeller = [];
+        let sonEngelZamani = 0;
+        let sonrakiEngelSuresi = 1500; 
+        let sonSkorZamani = 0;
+
+        // Profesyonel Akıcı Fizik Değerleri
+        let kapibaraY = 0;       
+        let dikeyHiz = 0;        
+        let yercekimi = 0.45;     
+        let ziplamaGucu = 11.5;  
+        let yerdeMi = true;
+
+        document.addEventListener("keydown", function(event) {
+            if ((event.code === "Space" || event.code === "ArrowUp") && oyunAktif && yerdeMi) {
+                dikeyHiz = ziplamaGucu;
+                yerdeMi = false;
+            }
+        });
+
+        function fizikGuncelle() {
+            if (!yerdeMi) {
+                dikeyHiz -= yercekimi;
+                kapibaraY += dikeyHiz;
+
+                if (kapibaraY <= 0) { 
+                    kapibaraY = 0;
+                    dikeyHiz = 0;
+                    yerdeMi = true;
+                }
+                kapibara.style.bottom = (65 + kapibaraY) + "px";
+            }
+        }
+
+        function rastgeleEngelOlustur() {
+            const yeniEngel = document.createElement("div");
+            yeniEngel.classList.add("engel");
+
+            const constEngelTuru = Math.floor(Math.random() * 2);
+
+            if (constEngelTuru === 0) {
+                // KAYA ENGELLİ
+                yeniEngel.style.width = "65px";
+                yeniEngel.style.height = "50px";
+                yeniEngel.style.backgroundImage = "url('kaya.png')";
+            } else {
+                // FISKİYE ENGELLİ
+                yeniEngel.style.width = "60px";
+                yeniEngel.style.height = "65px";
+                yeniEngel.style.backgroundImage = "url('fiskiye.png')";
+            }
+
+            yeniEngel.style.bottom = "65px"; 
+            yeniEngel.style.left = "800px";
+            oyunAlani.appendChild(yeniEngel);
+            engeller.push(yeniEngel);
+        }
+
+        // Sıfır Kasma Sağlayan Yüksek Performanslı Döngü Motoru
+        function oyunDongusu(timestamp) {
+            if (!oyunAktif) return;
+
+            fizikGuncelle(); 
+
+            if (!sonSkorZamani) sonSkorZamani = timestamp;
+            if (timestamp - sonSkorZamani >= 100) { 
+                skor++;
+                skorElementi.innerText = skor;
+                sonSkorZamani = timestamp;
+
+                if (skor > yuksekSkor) {
+                    yuksekSkor = skor;
+                    yuksekSkorElementi.innerText = yuksekSkor;
+                    localStorage.setItem("kapibaraYuksekSkor", yuksekSkor); 
+                }
+
+                // HER 500 PUANDA BİR TETİKLENEN MEKANİZMA
+                if (skor > 0 && skor % 500 === 0) {
+                    sevgiMesaji.style.display = "block";
+                    sevgiMesaji.style.opacity = "1"; // Görünür yap
+                    
+                    // 3 saniye (3000ms) sonra yavaşça kaybolması için zamanlayıcı
+                    setTimeout(() => {
+                        sevgiMesaji.style.opacity = "0"; // CSS ile pürüzsüzce solar
+                        setTimeout(() => {
+                            if(sevgiMesaji.style.opacity === "0") {
+                                sevgiMesaji.style.display = "none"; // Tamamen gizle
+                            }
+                        }, 500); // Solma animasyonu süresi
+                    }, 3000);
+                }
+            }
+
+            if (!sonEngelZamani) sonEngelZamani = timestamp;
+            if (timestamp - sonEngelZamani >= sonrakiEngelSuresi) {
+                rastgeleEngelOlustur();
+                sonEngelZamani = timestamp;
+                sonrakiEngelSuresi = Math.floor(Math.random() * 1200) + 1100; 
+            }
+
+            const kapiSol = kapibara.offsetLeft;
+            const kapiGenislik = kapibara.offsetWidth;
+            const kapiAlt = kapibaraY + 65; 
+            const kapiUst = kapiAlt + kapibara.offsetHeight;
+
+            for (let i = engeller.length - 1; i >= 0; i--) {
+                let eng = engeller[i];
+                let engSol = parseInt(window.getComputedStyle(eng).getPropertyValue("left"));
+                let engGenislik = eng.offsetWidth;
+                let engAlt = parseInt(window.getComputedStyle(eng).getPropertyValue("bottom"));
+                let engUst = engAlt + eng.offsetHeight;
+
+                eng.style.left = (engSol - 6) + "px"; // Akıcı hız
+
+                if (engSol < -70) {
+                    eng.remove();
+                    engeller.splice(i, 1);
+                    continue;
+                }
+
+                // Kusursuz Hitbox (Gri karelere çarpmaması için sınırları daralttık)
+                if (
+                    engSol < (kapiSol + kapiGenislik - 28) && 
+                    (engSol + engGenislik - 28) > kapiSol &&
+                    kapiAlt < (engUst - 12) &&
+                    kapiUst > engAlt
+                ) {
+                    oyunuBitir();
+                    return;
+                }
+            }
+
+            requestAnimationFrame(oyunDongusu); 
+        }
+
+        function oyunuBitir() {
+            oyunAktif = false;
+            mesaj.style.display = "block";
+        }
+
+        function oyunuYenidenBaslat() {
+            engeller.forEach(eng => eng.remove());
+            engeller = [];
+            skor = 0;
+            skorElementi.innerText = skor;
+            oyunAktif = true;
+            mesaj.style.display = "none";
+            sevgiMesaji.style.display = "none";
+            sevgiMesaji.style.opacity = "0";
+            kapibaraY = 0;
+            dikeyHiz = 0;
+            yerdeMi = true;
+            kapibara.style.bottom = "65px";
+            sonEngelZamani = 0;
+            sonSkorZamani = 0;
+
+            requestAnimationFrame(oyunDongusu);
+        }
+
+        requestAnimationFrame(oyunDongusu);
+    </script>
+</body>
+</html>
