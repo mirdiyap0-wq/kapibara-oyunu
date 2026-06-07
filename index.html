@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <title>Zıplayan Kapibara</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        /* Telefonlarda ekrana çift tıklayınca yakınlaştırma yapmasını engeller */
+        body {
+            touch-action: manipulation;
+        }
+    </style>
 </head>
 <body>
 
@@ -55,35 +61,36 @@
         let ziplamaGucu = 11.5;  
         let yerdeMi = true;
 
-     // Ortak Zıplama Fonksiyonu
-function tetikleZiplama() {
-    if (oyunAktif && yerdeMi) {
-        dikeyHiz = ziplamaGucu;
-        yerdeMi = false;
-    }
-}
+        // --- ORTAK ZIPLAMA MOTORU ---
+        function tetikleZiplama() {
+            if (oyunAktif && yerdeMi) {
+                dikeyHiz = ziplamaGucu;
+                yerdeMi = false;
+            }
+        }
 
-// 1. Klavye ile Zıplama (Space ve Yukarı Ok)
-document.addEventListener("keydown", function(event) {
-    if (event.code === "Space" || event.code === "ArrowUp") {
-        tetikleZiplama();
-    }
-});
+        // 1. Klavye Kontrolü (Space ve Yukarı Ok)
+        document.addEventListener("keydown", function(event) {
+            if (event.code === "Space" || event.code === "ArrowUp") {
+                tetikleZiplama();
+            }
+        });
 
-// 2. Fare Tıklaması ile Zıplama
-oyunAlani.addEventListener("mousedown", function(event) {
-    // Eğer tıklanan şey "Yeniden Başla" butonu değilse zıpla
-    if (event.target.id !== "yeniden-buton") {
-        tetikleZiplama();
-    }
-});
+        // 2. Fare Tıklama Kontrolü (Garantili olması için tüm ekrana/window'a bağlandı)
+        window.addEventListener("mousedown", function(event) {
+            // Eğer tıklanan yer yeniden başla butonu değilse zıplat
+            if (event.target.id !== "yeniden-buton") {
+                tetikleZiplama();
+            }
+        });
 
-// 3. Mobil Dokunuş ile Zıplama (Dokunma gecikmesini önler)
-oyunAlani.addEventListener("touchstart", function(event) {
-    if (event.target.id !== "yeniden-buton") {
-        tetikleZiplama();
-    }
-});
+        // 3. Mobil Dokunma Kontrolü (Garantili olması için tüm ekrana/window'a bağlandı)
+        window.addEventListener("touchstart", function(event) {
+            if (event.target.id !== "yeniden-buton") {
+                tetikleZiplama();
+            }
+        }, { passive: true }); // Mobil tarayıcı performansını artırır
+        // -----------------------------
 
         function fizikGuncelle() {
             if (!yerdeMi) {
@@ -123,7 +130,6 @@ oyunAlani.addEventListener("touchstart", function(event) {
             engeller.push(yeniEngel);
         }
 
-        // Sıfır Kasma Sağlayan Yüksek Performanslı Döngü Motoru
         function oyunDongusu(timestamp) {
             if (!oyunAktif) return;
 
@@ -141,19 +147,17 @@ oyunAlani.addEventListener("touchstart", function(event) {
                     localStorage.setItem("kapibaraYuksekSkor", yuksekSkor); 
                 }
 
-                // HER 500 PUANDA BİR TETİKLENEN MEKANİZMA
                 if (skor > 0 && skor % 500 === 0) {
                     sevgiMesaji.style.display = "block";
-                    sevgiMesaji.style.opacity = "1"; // Görünür yap
+                    sevgiMesaji.style.opacity = "1";
                     
-                    // 3 saniye (3000ms) sonra yavaşça kaybolması için zamanlayıcı
                     setTimeout(() => {
-                        sevgiMesaji.style.opacity = "0"; // CSS ile pürüzsüzce solar
+                        sevgiMesaji.style.opacity = "0";
                         setTimeout(() => {
                             if(sevgiMesaji.style.opacity === "0") {
-                                sevgiMesaji.style.display = "none"; // Tamamen gizle
+                                sevgiMesaji.style.display = "none";
                             }
-                        }, 500); // Solma animasyonu süresi
+                        }, 500);
                     }, 3000);
                 }
             }
@@ -177,7 +181,7 @@ oyunAlani.addEventListener("touchstart", function(event) {
                 let engAlt = parseInt(window.getComputedStyle(eng).getPropertyValue("bottom"));
                 let engUst = engAlt + eng.offsetHeight;
 
-                eng.style.left = (engSol - 6) + "px"; // Akıcı hız
+                eng.style.left = (engSol - 6) + "px";
 
                 if (engSol < -70) {
                     eng.remove();
@@ -185,7 +189,6 @@ oyunAlani.addEventListener("touchstart", function(event) {
                     continue;
                 }
 
-                // Kusursuz Hitbox (Gri karelere çarpmaması için sınırları daralttık)
                 if (
                     engSol < (kapiSol + kapiGenislik - 28) && 
                     (engSol + engGenislik - 28) > kapiSol &&
